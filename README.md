@@ -57,6 +57,8 @@ Text switches between light and dark to stay readable on the island color. Set `
 
 Everything else works as on the stock bar: move widgets with `omarchy bar move`, drag them on the bar, and double-click empty center space to toggle transparency.
 
+Islands follows the bar's `background` setting. Change the setting with `omarchy bar background none` or `omarchy bar background opaque`. With `none`, the islands use `transparentOpacity`, and the text color follows the wallpaper. Where no text color is readable on the wallpaper, the text uses the theme color, and the island fill keeps it readable. Islands has no glassy look: with `glassy`, the islands are opaque.
+
 ## Known issues
 
 ### Some plugin widgets do not work

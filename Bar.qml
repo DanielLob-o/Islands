@@ -3,8 +3,8 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
-import QtQuick.Layouts
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "BarModel.js" as BarModel
 
@@ -39,12 +39,14 @@ Item {
   // killing the entire shell. Hidden panels stay mapped but park off-screen
   // without an exclusion zone; updated by the FileView watcher further down.
   property bool barHidden: false
+  // Omarchy 4.6 added sessionLocked to the plugin shell. Omarchy 4.5 does not have it.
+  readonly property bool sessionLocked: !!root.shell && "sessionLocked" in root.shell && root.shell.sessionLocked === true
   property string home: Quickshell.env("HOME")
   property string stateHome: home + "/.local/state"
   property string omarchyConfigDir: home + "/.config/omarchy"
   property var fallbackBarConfig: ({
     position: "top",
-    transparent: false,
+    background: "none",
     centerAnchor: "omarchy.clock",
     layout: { left: [], centerBegin: [], center: [], centerEnd: [], right: [], tray: [] }
   })
@@ -73,30 +75,30 @@ Item {
   // [bar] section. Property names kept for the rest of this file's bindings.
   // Keep text readable against the island color, whatever the theme's bar text is.
   property color themeForeground: {
-    var text = Color.bar.text
+    var text = Commons.Color.bar.text
     if (islandBaseColor.hslLightness < 0.5) return text.hslLightness < 0.5 ? "#e6e6e6" : text
     return text.hslLightness >= 0.5 ? "#1a1a1a" : text
   }
-  property color themeContrastForeground: Color.background
-  property color transparentForeground: Color.bar.text
+  property color themeContrastForeground: Commons.Color.background
+  property color transparentForeground: Commons.Color.bar.text
   property color foreground: themeForeground
   property color barForeground: useTransparentForeground ? transparentForeground : themeForeground
   property bool foregroundAnimationEnabled: true
-  property color background: Color.bar.background
-  property color urgent: Color.bar.active
+  property color background: Commons.Color.bar.background
+  property color urgent: Commons.Color.bar.active
 
   Behavior on barForeground { enabled: root.foregroundAnimationEnabled; ColorAnimation { duration: Style.duration(250); easing.type: Easing.OutCubic } }
   Behavior on background { ColorAnimation { duration: Style.duration(250); easing.type: Easing.OutCubic } }
   Behavior on urgent { ColorAnimation { duration: Style.duration(250); easing.type: Easing.OutCubic } }
 
-  // Popup panels paint on the theme's popup surface (Color.popups), not on
+  // Popup panels paint on the theme's popup surface (Commons.Color.popups), not on
   // the island fill, so their text must follow the theme's popup colors
   // rather than the island-contrast shim above. First-party panels get this
   // facade as their `bar` (see ModuleSlot.injectProps): `foreground` tracks
   // the popup text color while `barForeground` keeps the island shim for the
   // embedded bar mark (BarIconButton reads barForeground). The rest forwards.
   readonly property QtObject panelFacade: QtObject {
-    property color foreground: Color.popups.text
+    property color foreground: Commons.Color.popups.text
     property color barForeground: root.barForeground
     property color background: root.background
     property color urgent: root.urgent
@@ -191,6 +193,11 @@ Item {
     api.fontFamily = Qt.binding(function() { return root.fontFamily })
     api.position = Qt.binding(function() { return root.position })
     api.vertical = Qt.binding(function() { return root.vertical })
+    // Omarchy 4.6 added these to the facade. Omarchy 4.5 does not have them.
+    if ("barHidden" in api)
+      api.barHidden = Qt.binding(function() { return root.barHidden })
+    if ("sessionLocked" in api)
+      api.sessionLocked = Qt.binding(function() { return root.sessionLocked })
     api.barSize = Qt.binding(function() { return root.barSize })
     api.transparent = Qt.binding(function() { return root.transparent })
     api.foregroundAnimationEnabled = Qt.binding(function() { return root.foregroundAnimationEnabled })
@@ -387,7 +394,10 @@ Item {
   onActivePopoutChanged: syncAllPluginBarApiObjects()
   onClickTargetsChanged: syncAllPluginBarApiObjects()
   onLayoutConfigChanged: syncAllPluginBarApiObjects()
-  onModuleSlotsChanged: Qt.callLater(prunePluginBarApis)
+  onModuleSlotsChanged: {
+    Qt.callLater(prunePluginBarApis)
+    noteWidgetsMoved()
+  }
 
   Component.onDestruction: {
     for (var id in pluginBarApis) {
@@ -633,13 +643,13 @@ Item {
     return isFinite(n) && islandSettings[key] !== null && islandSettings[key] !== "" ? Util.clamp(n, min, max) : fallback
   }
 
-  // "auto" tracks the theme's bar background (Color.bar.background, from
+  // "auto" tracks the theme's bar background (Commons.Color.bar.background, from
   // shell.toml's [bar] section) so islands go light in light themes and dark
   // in dark ones; the contrast shim above already picks a readable foreground
   // either way. Anything else must be a #rrggbb hex.
   readonly property color islandBaseColor: {
     var value = String(islandSettings.color || "#000000")
-    if (value === "auto") return Color.bar.background
+    if (value === "auto") return Commons.Color.bar.background
     return Qt.color(/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(value) ? value : "#000000")
   }
   readonly property real islandOpacity: transparent ? islandNumber("transparentOpacity", 0.6, 0, 1) : islandNumber("opacity", 1, 0, 1)
@@ -690,7 +700,8 @@ Item {
     var config = Util.isPlainObject(barConfig) ? barConfig : fallbackBarConfig
 
     position = normalizePosition(config.position)
-    setRequestedTransparency(config.transparent === true)
+    // Islands has no glassy look, so a glassy bar shows opaque islands.
+    setRequestedTransparency(BarModel.barBackground(config) === "none")
     centerAnchor = Util.canonicalWidgetId(config.centerAnchor || "")
 
     // layoutEntries feeds plain JS arrays to the module Repeaters, and QML
@@ -961,7 +972,10 @@ Item {
     if (root.shell && typeof root.shell.mutateShellConfig === "function") {
       root.shell.mutateShellConfig(function(config) {
         if (!Util.isPlainObject(config.bar)) config.bar = {}
-        config.bar.transparent = nextTransparent
+        // Omarchy reads background before the old transparent key, so write
+        // background and drop the old key, which would only disagree with it.
+        config.bar.background = nextTransparent ? "none" : "opaque"
+        delete config.bar.transparent
       })
     } else {
       root.setRequestedTransparency(nextTransparent)
@@ -1180,17 +1194,88 @@ Item {
     transparentForegroundTimer.restart()
   }
 
-  function refreshTransparentForeground() {
-    if (!requestedTransparent || transparentForegroundProc.running) return
+  // A refresh asked for while the text color is still being worked out runs
+  // when that one is done, so its answer is never for an old wallpaper.
+  property bool transparentForegroundRefreshPending: false
+  // The widget stretches that the last text color was asked for.
+  property string sampledSpans: ""
 
+  function refreshTransparentForeground() {
+    if (!requestedTransparent) return
+    if (transparentForegroundProc.running) {
+      transparentForegroundRefreshPending = true
+      return
+    }
+    transparentForegroundRefreshPending = false
+    transparentForegroundTimer.stop()
+
+    sampledSpans = widgetSpans()
+    // Omarchy 4.6 checks the wallpaper behind each stretch on its own, so a
+    // busy patch under one island counts. Omarchy 4.5 ignores --spans.
     transparentForegroundProc.command = [
       "omarchy-bar-text-color",
       root.position,
       String(root.barSize),
       colorHex(root.themeForeground),
-      colorHex(root.themeContrastForeground)
+      colorHex(root.themeContrastForeground),
+      "--spans",
+      sampledSpans
     ]
     transparentForegroundProc.running = true
+  }
+
+  // The stretches of the bar that hold widgets, as "start-end" fractions of
+  // its length (BarModel.formatSpans). Omarchy's shell reads them too
+  // (debugBarWidgetSpans).
+  function widgetSpans() {
+    var spans = []
+    // The wallpaper is sampled as one screen shows it, so the widgets are
+    // read from one screen's bar: another's may be laid out differently.
+    var screenName = ""
+    for (var i = 0; i < moduleSlots.length; i++) {
+      var slot = moduleSlots[i]
+      if (!slot || !slot.visible || slot.width <= 0 || slot.height <= 0) continue
+      // Widgets in the tray's drawer are clipped away while it is shut, and
+      // inside the tray's own slot while it is open.
+      if (slot.region === "tray") continue
+      var win = slotWindow(slot)
+      if (!win || win.barSurface !== true || !win.screen) continue
+      if (!screenName) screenName = win.screen.name
+      else if (win.screen.name !== screenName) continue
+      var length = vertical ? win.height : win.width
+      if (length <= 0) continue
+      var point = slot.mapToItem(null, 0, 0)
+      var start = (vertical ? point.y : point.x) / length
+      spans.push([start, start + (vertical ? slot.height : slot.width) / length])
+    }
+    return BarModel.formatSpans(spans)
+  }
+
+  // Widgets load after the text color is first asked for, and they come, go
+  // and change size later. Each change waits for the layout to rest, then
+  // asks again if the stretches moved.
+  function noteWidgetsMoved() {
+    if (requestedTransparent) widgetSpansTimer.restart()
+  }
+
+  Timer {
+    id: widgetSpansTimer
+    interval: 300
+    onTriggered: {
+      if (root.requestedTransparent && root.widgetSpans() !== root.sampledSpans) root.scheduleTransparentForegroundRefresh()
+    }
+  }
+
+  // Whether every screen's bar is on screen with widgets in it, where its
+  // layout has any. Omarchy 4.6 keeps a restart's cover up until it is.
+  function drawn() {
+    var layout = Util.isPlainObject(layoutConfig) ? layoutConfig : {}
+    var hasWidgets = Object.keys(layout).some(function(section) {
+      return Array.isArray(layout[section]) && layout[section].length > 0
+    })
+    return panels.instances.every(function(panel) { return panel.visible && panel.width > 0 && panel.height > 0 }) &&
+      (!hasWidgets ||
+        moduleSlots.some(function(slot) { return slot && slot.visible && slot.width > 0 && slot.height > 0 }))
   }
 
   onRequestedTransparentChanged: scheduleTransparentForegroundRefresh()
@@ -1210,15 +1295,26 @@ Item {
     stdout: SplitParser {
       onRead: function(line) {
         var value = String(line || "").trim()
-        if (!/^#[0-9A-Fa-f]{6}$/.test(value)) return
+        // Omarchy 4.6 answers "mist" where no text color reads well on the
+        // wallpaper. The stock bar lays a mist behind its text then. Each
+        // island already has its own fill, so Islands keeps the theme's text
+        // color on it instead.
+        var useMist = value === "mist"
+        if (!useMist && !/^#[0-9A-Fa-f]{6}$/.test(value)) return
 
         root.foregroundAnimationEnabled = false
-        root.transparentForeground = value
+        root.transparentForeground = useMist ? root.themeForeground : value
         if (root.requestedTransparent) {
-          root.useTransparentForeground = true
+          root.useTransparentForeground = !useMist
           root.transparent = true
         }
         root.restoreForegroundAnimation()
+      }
+    }
+    onExited: {
+      if (root.transparentForegroundRefreshPending) {
+        root.transparentForegroundRefreshPending = false
+        root.scheduleTransparentForegroundRefresh()
       }
     }
   }
@@ -1317,6 +1413,7 @@ Item {
   }
 
   Variants {
+    id: panels
     model: Quickshell.screens
 
     delegate: Component {
@@ -1357,6 +1454,11 @@ Item {
   component BarPanel: PanelWindow {
     id: barWindow
 
+    // Tells a bar surface apart from the drag ghosts (widgetSpans).
+    readonly property bool barSurface: true
+    onWidthChanged: root.noteWidgetsMoved()
+    onHeightChanged: root.noteWidgetsMoved()
+
     // Hiding parks the bar just past its screen edge instead of unmapping it.
     // Unmapping frees the layer surface and the whole scene graph, so every
     // reveal has to rebuild them (new surface, re-shaped glyphs, re-uploaded
@@ -1366,12 +1468,14 @@ Item {
     // moves layer surfaces with their monitor.
     exclusionMode: root.barHidden ? ExclusionMode.Ignore : ExclusionMode.Auto
 
+    // qmllint disable unresolved-type
     margins {
       top: root.barHidden && root.position === "top" ? -root.barWindowSize : 0
       bottom: root.barHidden && root.position === "bottom" ? -root.barWindowSize : 0
       left: root.barHidden && root.position === "left" ? -root.barWindowSize : 0
       right: root.barHidden && root.position === "right" ? -root.barWindowSize : 0
     }
+    // qmllint enable unresolved-type
 
     anchors {
       top: root.position === "top" || root.vertical
@@ -1433,7 +1537,6 @@ Item {
       })
 
       anchor {
-        id: tooltipAnchor
         window: barWindow
         adjustment: PopupAdjustment.Slide
         edges: Edges.Top | Edges.Left
@@ -1461,8 +1564,10 @@ Item {
           }
 
           var point = barWindow.contentItem.mapFromItem(target, localX, localY)
-          tooltipAnchor.rect.x = Math.round(point.x)
-          tooltipAnchor.rect.y = Math.round(point.y)
+          // qmllint disable unresolved-type
+          tooltipWindow.anchor.rect.x = Math.round(point.x)
+          tooltipWindow.anchor.rect.y = Math.round(point.y)
+          // qmllint enable unresolved-type
         }
       }
 
@@ -1471,8 +1576,8 @@ Item {
         opacity: tooltipWindow.revealed ? 1 : 0
         implicitWidth: tooltipLabel.implicitWidth + 20
         implicitHeight: tooltipLabel.implicitHeight + 14
-        color: Color.tooltip.background
-        borderSpec: Border.surfaceSpec("tooltip", "border", Color.tooltip.border, 1)
+        color: Commons.Color.tooltip.background
+        borderSpec: Border.surfaceSpec("tooltip", "border", Commons.Color.tooltip.border, 1)
         radius: Style.cornerRadius
 
         Text {
@@ -1480,7 +1585,7 @@ Item {
           textFormat: Text.PlainText
           anchors.centerIn: parent
           text: root.tooltipText
-          color: Color.tooltip.text
+          color: Commons.Color.tooltip.text
           font.family: root.fontFamily
           font.pixelSize: Style.font.body
           horizontalAlignment: Text.AlignHCenter
@@ -1627,7 +1732,7 @@ Item {
       y: targetRect ? Math.round(targetRect.y) : 0
       width: targetRect ? targetRect.width : 0
       height: targetRect ? targetRect.height : 0
-      color: Color.accent
+      color: Commons.Color.accent
       radius: Math.min(width, height) / 2
     }
   }
@@ -1858,6 +1963,9 @@ Item {
           anchors.horizontalCenter: centerAnchorModule.horizontalCenter
         }
 
+        // ModuleSlot is the inline component below. qmllint finds it for the
+        // same slot in the horizontal center but not in this one.
+        // qmllint disable import
         ModuleSlot {
           id: centerAnchorModule
           visible: centerRoot.hasAnchor
@@ -1865,6 +1973,7 @@ Item {
           region: "center"
           anchors.centerIn: parent
         }
+        // qmllint enable import
 
         ModuleList {
           id: vAfter
@@ -2101,6 +2210,11 @@ Item {
     height: implicitHeight
     z: modulePointer.dragging ? 100 : 0
 
+    onWidthChanged: root.noteWidgetsMoved()
+    onHeightChanged: root.noteWidgetsMoved()
+    onXChanged: root.noteWidgetsMoved()
+    onYChanged: root.noteWidgetsMoved()
+
     Component.onCompleted: root.registerModuleSlot(slot)
     Component.onDestruction: {
       if (root.barDragSource === slot) root.clearBarDrag()
@@ -2170,7 +2284,7 @@ Item {
 
       visible: opacity > 0
       opacity: slot.panelOpen && !slot.dragSource ? 0.9 : 0
-      color: Color.accent
+      color: Commons.Color.accent
       radius: Math.min(width, height) / 2
       width: root.vertical ? Style.space(2) : slot.panelIndicatorExtent
       height: root.vertical ? slot.panelIndicatorExtent : Style.space(2)

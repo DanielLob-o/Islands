@@ -14,6 +14,37 @@ function normalizePosition(value) {
   return /^(top|bottom|left|right)$/.test(next) ? next : "top"
 }
 
+// The bar background: opaque, glassy or none, as Omarchy 4.5 and later save
+// it. A config from before background says transparent instead, and Omarchy
+// 4.6 reads a config with neither as clear.
+function barBackground(config) {
+  var value = isPlainObject(config) ? config.background : undefined
+  if (value === "glassy" || value === "none") return value
+  // Like Omarchy's own bar, any other value set is not clear.
+  if (value) return "opaque"
+  return isPlainObject(config) && config.transparent === false ? "opaque" : "none"
+}
+
+// Widget stretches along the bar, as [start, end] fractions of its length,
+// for omarchy-bar-text-color --spans: sorted, near neighbours joined, and
+// rounded outward to a hundredth, so a small widget keeps a stretch of its own.
+function formatSpans(spans) {
+  var sorted = (Array.isArray(spans) ? spans : []).filter(function(span) {
+    return Array.isArray(span) && span[1] > span[0] && span[1] > 0 && span[0] < 1
+  }).map(function(span) {
+    return [Math.max(0, span[0]), Math.min(1, span[1])]
+  }).sort(function(a, b) { return a[0] - b[0] })
+  var joined = []
+  for (var i = 0; i < sorted.length; i++) {
+    var last = joined[joined.length - 1]
+    if (last && sorted[i][0] - last[1] <= 0.02) last[1] = Math.max(last[1], sorted[i][1])
+    else joined.push(sorted[i])
+  }
+  return joined.map(function(span) {
+    return (Math.floor(span[0] * 100) / 100).toFixed(2) + "-" + (Math.ceil(span[1] * 100) / 100).toFixed(2)
+  }).join(",")
+}
+
 function entrySettings(entry) {
   if (!isPlainObject(entry)) return {}
   var copy = {}
@@ -229,6 +260,8 @@ if (typeof module !== "undefined") {
     pickPanelSlot: pickPanelSlot,
     nearestDropTarget: nearestDropTarget,
     normalizePosition: normalizePosition,
+    barBackground: barBackground,
+    formatSpans: formatSpans,
     entrySettings: entrySettings,
     entryId: entryId,
     pinTrayToInner: pinTrayToInner,

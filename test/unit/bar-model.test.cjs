@@ -114,3 +114,29 @@ test('nearestDropTarget picks the closest edge along the bar', () => {
   assert.equal(BarModel.nearestDropTarget(rows, { y: 5 }, false), null);
   assert.equal(BarModel.nearestDropTarget([{ slot: a, x: 0, width: 0 }], { x: 0 }, false), null, 'no size, no target');
 });
+
+test('barBackground reads background first, then the old transparent key', () => {
+  assert.equal(BarModel.barBackground({ background: 'opaque' }), 'opaque');
+  assert.equal(BarModel.barBackground({ background: 'glassy' }), 'glassy');
+  assert.equal(BarModel.barBackground({ background: 'none', transparent: false }), 'none');
+  assert.equal(BarModel.barBackground({ background: 'opaque', transparent: true }), 'opaque');
+  assert.equal(BarModel.barBackground({ transparent: false }), 'opaque');
+  assert.equal(BarModel.barBackground({ transparent: true }), 'none');
+  // Omarchy 4.6 reads a config with neither key as clear, and an unknown value as not clear.
+  assert.equal(BarModel.barBackground({}), 'none');
+  assert.equal(BarModel.barBackground({ background: 'blurry' }), 'opaque');
+  assert.equal(BarModel.barBackground(null), 'none');
+});
+
+test('formatSpans sorts, clamps, joins near neighbours, and rounds outward', () => {
+  assert.equal(BarModel.formatSpans([]), '');
+  assert.equal(BarModel.formatSpans(null), '');
+  assert.equal(BarModel.formatSpans([[0.5, 0.6], [0.1, 0.2]]), '0.10-0.20,0.50-0.60');
+  // A gap of 0.02 or less joins two stretches.
+  assert.equal(BarModel.formatSpans([[0.1, 0.2], [0.215, 0.3]]), '0.10-0.30');
+  assert.equal(BarModel.formatSpans([[0.1, 0.2], [0.25, 0.3]]), '0.10-0.20,0.25-0.30');
+  assert.equal(BarModel.formatSpans([[0.123, 0.127]]), '0.12-0.13');
+  assert.equal(BarModel.formatSpans([[-0.1, 0.05], [0.95, 1.2]]), '0.00-0.05,0.95-1.00');
+  // Empty, reversed, and off-bar stretches are left out.
+  assert.equal(BarModel.formatSpans([[0.3, 0.3], [0.4, 0.2], [1.1, 1.2], [-0.5, -0.1]]), '');
+});
