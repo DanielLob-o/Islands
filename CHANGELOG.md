@@ -4,6 +4,8 @@ All notable changes to Islands. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-05
+
 ### Added
 
 - Checks: `python3 test/run.py` runs unit tests and lint checks, and GitHub Actions runs them on every push and pull request. CI also checks Islands against the oldest supported Omarchy release and against Omarchy's development branch, and reports when Omarchy's own bar changes. See [docs/testing.md](docs/testing.md).
@@ -38,5 +40,6 @@ All notable changes to Islands. The format follows [Keep a Changelog](https://ke
 
 - First release: the Omarchy bar split into floating islands for the left, center, and right sections.
 
-[Unreleased]: https://github.com/DanielLob-o/Islands/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/DanielLob-o/Islands/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/DanielLob-o/Islands/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/DanielLob-o/Islands/releases/tag/v1.0.0
