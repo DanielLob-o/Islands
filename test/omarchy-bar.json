@@ -5,7 +5,7 @@
     "Bar.qml",
     "BarModel.js"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-27",
   "compared": {
     "v4.5.0": {
       "Bar.qml": "865998cec3114a395e130e1ff16f92486c3fad8da59400035b95c11522c2b235",
@@ -14,6 +14,14 @@
     "v4.6.0": {
       "Bar.qml": "c6de96efd2f7f52fe64e83c580a37b80a9f209560a3d6d0012f3c77d472986dd",
       "BarModel.js": "c54906d2e6ad196cfd22a8e4b9589d8fb5ed76f898d8b9b5e2a1593e0920236e"
+    },
+    "v4.6.2": {
+      "Bar.qml": "3a50521b7a97ba62daad190443754d7538f328b0cf563667d0b446ac6f90ba7f",
+      "BarModel.js": "c54906d2e6ad196cfd22a8e4b9589d8fb5ed76f898d8b9b5e2a1593e0920236e"
+    },
+    "quattro-e39bb09e7": {
+      "Bar.qml": "cac9dded83438e15520518363ab782d4bd47fa9341b486dc2f0064ab6dcb4dd3",
+      "BarModel.js": "a278e23ab5a0a97e231b3e9fe3d9e74e220e17eff228152b0d626f776ca55e4d"
     }
   }
 }

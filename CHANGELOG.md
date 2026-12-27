@@ -4,6 +4,11 @@ All notable changes to Islands. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Fixed
+
+- Islands works with the bar API of Omarchy 4.6.2 and Omarchy's development branch. `closePopouts()` closes every open widget panel when Omarchy closes all windows (`omarchy-shell shell hideAll`). `canSummonBarWidget()` tells the shell which panels it can open.
+- A panel hotkey with no panel open opens a widget that is on screen, before a hidden copy on the focused monitor, as on Omarchy's bar.
+
 ## [1.1.1] - 2026-12-27
 
 ### Fixed
