@@ -4,6 +4,11 @@ All notable changes to Islands. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Fixed
+
+- The indicators widget shows its inactive indicators again when the pointer is over it ([#6](https://github.com/DanielLob-o/Islands/issues/6)). Islands placed widgets in a `Row`, and a `Row` gives no hover to a widget of zero width. While no indicator is active, the indicators widget has zero width. Islands now places widgets in a `RowLayout` or `ColumnLayout`, as Omarchy's bar does.
+- Widgets now get `fixedEdge` and `inTraySection`, as on Omarchy's bar. The indicators and the tray use `fixedEdge` to open toward the correct side in each section.
+
 ## [1.1.0] - 2026-12-05
 
 ### Added

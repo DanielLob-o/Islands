@@ -3,6 +3,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
+import QtQuick.Layouts
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
@@ -1799,11 +1800,13 @@ Item {
   component LeftModules: ModuleList {
     entries: root.layoutEntries("left")
     region: "left"
+    fixedEdge: "start"
   }
 
   component RightModules: ModuleList {
     entries: root.layoutEntries("right")
     region: "right"
+    fixedEdge: "end"
   }
 
   component CenterModules: Item {
@@ -1859,6 +1862,10 @@ Item {
 
         ModuleList {
           id: hUnanchored
+          // Centered: grows both ways, and its outer modules grow away from
+          // the middle of the bar.
+          firstEdge: "end"
+          lastEdge: "start"
           visible: !centerRoot.hasAnchor
           entries: centerRoot.entries
           region: "center"
@@ -1867,6 +1874,7 @@ Item {
 
         ModuleList {
           id: hBefore
+          fixedEdge: "end"
           visible: centerRoot.hasAnchor
           entries: root.entriesBefore(centerRoot.entries, root.centerAnchor)
           region: "center"
@@ -1884,6 +1892,7 @@ Item {
 
         ModuleList {
           id: hAfter
+          fixedEdge: "start"
           visible: centerRoot.hasAnchor
           entries: root.entriesAfter(centerRoot.entries, root.centerAnchor)
           region: "center"
@@ -1895,6 +1904,7 @@ Item {
         // center list's edges, or the middle of the bar when it is empty.
         ModuleList {
           id: hBegin
+          fixedEdge: "end"
           entries: centerRoot.beginEntries
           region: "centerBegin"
           anchors.right: centerRoot.hasAnchor ? hBefore.left : hUnanchored.left
@@ -1903,6 +1913,7 @@ Item {
 
         ModuleList {
           id: hEnd
+          fixedEdge: "start"
           entries: centerRoot.endEntries
           region: "centerEnd"
           anchors.left: centerRoot.hasAnchor ? hAfter.right : hUnanchored.right
@@ -1948,6 +1959,10 @@ Item {
 
         ModuleList {
           id: vUnanchored
+          // Centered: grows both ways, and its outer modules grow away from
+          // the middle of the bar.
+          firstEdge: "end"
+          lastEdge: "start"
           visible: !centerRoot.hasAnchor
           entries: centerRoot.entries
           region: "center"
@@ -1956,6 +1971,7 @@ Item {
 
         ModuleList {
           id: vBefore
+          fixedEdge: "end"
           visible: centerRoot.hasAnchor
           entries: root.entriesBefore(centerRoot.entries, root.centerAnchor)
           region: "center"
@@ -1977,6 +1993,7 @@ Item {
 
         ModuleList {
           id: vAfter
+          fixedEdge: "start"
           visible: centerRoot.hasAnchor
           entries: root.entriesAfter(centerRoot.entries, root.centerAnchor)
           region: "center"
@@ -1986,6 +2003,7 @@ Item {
 
         ModuleList {
           id: vBegin
+          fixedEdge: "end"
           entries: centerRoot.beginEntries
           region: "centerBegin"
           anchors.bottom: centerRoot.hasAnchor ? vBefore.top : vUnanchored.top
@@ -1994,6 +2012,7 @@ Item {
 
         ModuleList {
           id: vEnd
+          fixedEdge: "start"
           entries: centerRoot.endEntries
           region: "centerEnd"
           anchors.top: centerRoot.hasAnchor ? vAfter.bottom : vUnanchored.bottom
@@ -2111,6 +2130,12 @@ Item {
 
     property var entries: []
     property string region: ""
+    // The edge of each module that stays put when the module grows: the side
+    // this list is anchored by. A centered list grows both ways. The first and
+    // last of several modules can grow from other edges (BarModel.slotEdge).
+    property string fixedEdge: "center"
+    property string firstEdge: ""
+    property string lastEdge: ""
 
     visible: entries.length > 0
     // A hidden list must not build its modules. The center section declares
@@ -2126,16 +2151,22 @@ Item {
     Component {
       id: horizontalModuleList
 
-      Row {
+      // A layout, not a Row: a Row treats a module of zero length as
+      // hidden, so the module gets no hover events. The indicators widget is
+      // zero long while no indicator is active, and must see the hover that
+      // shows its inactive indicators.
+      RowLayout {
         spacing: 0
 
         Repeater {
           model: moduleListRoot.entries
 
           ModuleSlot {
+            required property var index
             required property var modelData
             entry: modelData
             region: moduleListRoot.region
+            fixedEdge: BarModel.slotEdge(moduleListRoot.entries.length, index, moduleListRoot.fixedEdge, moduleListRoot.firstEdge, moduleListRoot.lastEdge)
           }
         }
       }
@@ -2144,16 +2175,22 @@ Item {
     Component {
       id: verticalModuleList
 
-      Column {
+      // A layout, not a Column: a Column treats a module of zero length as
+      // hidden, so the module gets no hover events. The indicators widget is
+      // zero long while no indicator is active, and must see the hover that
+      // shows its inactive indicators.
+      ColumnLayout {
         spacing: 0
 
         Repeater {
           model: moduleListRoot.entries
 
           ModuleSlot {
+            required property var index
             required property var modelData
             entry: modelData
             region: moduleListRoot.region
+            fixedEdge: BarModel.slotEdge(moduleListRoot.entries.length, index, moduleListRoot.fixedEdge, moduleListRoot.firstEdge, moduleListRoot.lastEdge)
           }
         }
       }
@@ -2165,6 +2202,9 @@ Item {
 
     required property var entry
     property string region: ""
+    // The edge of the widget that stays put when it grows (ModuleList).
+    property string fixedEdge: "center"
+    readonly property bool inTraySection: region === "tray"
     readonly property string moduleName: root.entryId(entry)
     readonly property var moduleSettings: root.entrySettings(entry)
     readonly property string customType: root.customModuleType(entry)
@@ -2208,6 +2248,11 @@ Item {
     implicitHeight: activeItem && activeItem.visible ? activeItem.implicitHeight : 0
     width: implicitWidth
     height: implicitHeight
+    // The list's layout sizes the slot by these and lines slots up at their
+    // start across the bar, as the positioner it replaced did.
+    Layout.preferredWidth: implicitWidth
+    Layout.preferredHeight: implicitHeight
+    Layout.alignment: Qt.AlignLeft | Qt.AlignTop
     z: modulePointer.dragging ? 100 : 0
 
     onWidthChanged: root.noteWidgetsMoved()
@@ -2229,6 +2274,10 @@ Item {
       parent: host || slot
       active: !!host
       sourceComponent: traySectionComponent
+      // The drawer's widgets grow from the edge the tray anchors the section by.
+      onLoaded: item.fixedEdge = Qt.binding(function() {
+        return slot.hostsTraySection && slot.activeItem.sectionEdge || "center"
+      })
     }
 
     BorderSurface {
@@ -2320,8 +2369,8 @@ Item {
       enabled: slot.visible && slot.width > 0 && slot.height > 0
       propagateComposedEvents: true
       cursorShape: root.moduleClickTargetAt(slot, mouseX, mouseY) ? Qt.PointingHandCursor : Qt.ArrowCursor
-      // Do not assign drag.target here: ModuleSlot is owned by Row/Column
-      // positioners, and mutating slot.x/slot.y can leave stale offsets that
+      // Do not assign drag.target here: ModuleSlot is owned by the list's
+      // layout, and mutating slot.x/slot.y can leave stale offsets that
       // make neighboring modules overlap after a small aborted drag.
 
       onPressed: function(mouse) {
@@ -2401,10 +2450,16 @@ Item {
 
     onActiveItemChanged: Qt.callLater(injectProps)
     onModuleSettingsChanged: injectProps()
+    onFixedEdgeChanged: injectProps()
+    onInTraySectionChanged: injectProps()
 
     function injectProps() {
       var target = activeItem
       if (!target) return
+      // Ahead of bar, as on Omarchy's bar: a widget can lay itself out the
+      // moment it has a bar, as the indicators do.
+      if ("fixedEdge" in target) target.fixedEdge = fixedEdge
+      if ("inTraySection" in target) target.inTraySection = inTraySection
       // Ui.Panel-based widgets (first-party panels with popups) render both a
       // bar mark and a popup; the facade gives the popup theme colors while
       // the mark keeps the island-contrast color via barForeground.
