@@ -4,6 +4,8 @@ All notable changes to Islands. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-27
+
 ### Fixed
 
 - Islands works with the bar API of Omarchy 4.6.2 and Omarchy's development branch. `closePopouts()` closes every open widget panel when Omarchy closes all windows (`omarchy-shell shell hideAll`). `canSummonBarWidget()` tells the shell which panels it can open.
@@ -52,7 +54,8 @@ All notable changes to Islands. The format follows [Keep a Changelog](https://ke
 
 - First release: the Omarchy bar split into floating islands for the left, center, and right sections.
 
-[Unreleased]: https://github.com/DanielLob-o/Islands/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/DanielLob-o/Islands/compare/v1.1.2...HEAD
+[1.1.2]: https://github.com/DanielLob-o/Islands/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/DanielLob-o/Islands/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/DanielLob-o/Islands/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/DanielLob-o/Islands/releases/tag/v1.0.0
