@@ -4,6 +4,8 @@ All notable changes to Islands. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-27
+
 ### Fixed
 
 - The indicators widget shows its inactive indicators again when the pointer is over it ([#6](https://github.com/DanielLob-o/Islands/issues/6)). Islands placed widgets in a `Row`, and a `Row` gives no hover to a widget of zero width. While no indicator is active, the indicators widget has zero width. Islands now places widgets in a `RowLayout` or `ColumnLayout`, as Omarchy's bar does.
@@ -45,6 +47,7 @@ All notable changes to Islands. The format follows [Keep a Changelog](https://ke
 
 - First release: the Omarchy bar split into floating islands for the left, center, and right sections.
 
-[Unreleased]: https://github.com/DanielLob-o/Islands/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/DanielLob-o/Islands/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/DanielLob-o/Islands/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/DanielLob-o/Islands/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/DanielLob-o/Islands/releases/tag/v1.0.0
