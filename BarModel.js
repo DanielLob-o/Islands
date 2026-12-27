@@ -221,7 +221,12 @@ function pickDrawnSlot(slots) {
 function pickPanelSlot(candidates, focusedScreen) {
   var rows = Array.isArray(candidates) ? candidates : []
   var pool = rows.filter(function(row) { return row && row.opened === true })
-  if (pool.length === 0) pool = rows.filter(function(row) { return !!row })
+  // With no panel open, a drawn copy on any screen beats an undrawn one on the
+  // focused screen.
+  if (pool.length === 0) {
+    pool = rows.filter(function(row) { return row && isDrawnSlot(row.slot) })
+    if (pool.length === 0) pool = rows.filter(function(row) { return !!row })
+  }
 
   var focused = String(focusedScreen || "")
   if (focused) {

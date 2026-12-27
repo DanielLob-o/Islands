@@ -634,6 +634,25 @@ Item {
     if (activePopout === owner) activePopout = null
   }
 
+  // Closes the active popout and any other open widget panel, on every bar
+  // surface. Omarchy 4.6.2 calls it from shell.hideAll().
+  function closePopouts() {
+    var popouts = activePopout ? [activePopout] : []
+    for (var i = 0; i < moduleSlots.length; i++) {
+      var slot = moduleSlots[i]
+      var widget = slot && slot.activeItem
+      if (widget && widget.opened === true && popouts.indexOf(widget) === -1) popouts.push(widget)
+    }
+    for (var j = 0; j < popouts.length; j++) {
+      var popout = popouts[j]
+      try {
+        if (popout && typeof popout.close === "function") popout.close()
+      } catch (error) {
+        console.warn("bar popout close() threw:", error)
+      }
+    }
+  }
+
   readonly property bool vertical: position === "left" || position === "right"
   readonly property int barSize: vertical ? Style.bar.sizeVertical : Style.bar.sizeHorizontal
 
@@ -870,6 +889,14 @@ Item {
     if (!item || typeof item.open !== "function") return false
     item.open()
     return true
+  }
+
+  // Whether summonBarWidget would open something worth seeing. A panel whose
+  // hardware can be missing says so with panelAvailable. Omarchy's shell asks
+  // this for the panels it lists as openable.
+  function canSummonBarWidget(pluginId) {
+    var item = findPanelWidget(pluginId)
+    return !!item && item.panelAvailable !== false
   }
 
   function hideBarWidget(pluginId) {

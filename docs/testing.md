@@ -46,7 +46,7 @@ When the bar drift check fails:
 1. In an Omarchy checkout, show what changed since the last compared version:
 
    ```sh
-   git diff v4.6.0-rc1 quattro -- shell/plugins/bar/
+   git diff v4.6.2 quattro -- shell/plugins/bar/
    ```
 
 2. Port the changes that Islands needs to `Bar.qml` and `BarModel.js`.

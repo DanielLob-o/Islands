@@ -113,6 +113,18 @@ test('pickPanelSlot: an open panel wins, then the focused monitor', () => {
   assert.equal(BarModel.pickPanelSlot([{ slot: a, screenName: 'DP-1' }], 'eDP-1'), a, 'a monitor with no bar');
 });
 
+test('pickPanelSlot: with no panel open, a drawn copy beats a placeholder on the focused monitor', () => {
+  const placeholder = slot('placeholder', false);
+  const drawn = slot('drawn');
+  assert.equal(BarModel.pickPanelSlot([
+    { slot: placeholder, screenName: 'eDP-1', opened: false },
+    { slot: drawn, screenName: 'DP-1', opened: false },
+  ], 'eDP-1'), drawn);
+  assert.equal(BarModel.pickPanelSlot([
+    { slot: placeholder, screenName: 'eDP-1', opened: false },
+  ], 'eDP-1'), placeholder, 'only a placeholder');
+});
+
 test('nearestDropTarget picks the closest edge along the bar', () => {
   const a = slot('a');
   const b = slot('b');
