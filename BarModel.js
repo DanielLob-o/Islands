@@ -103,6 +103,16 @@ function entriesAfter(entries, name) {
   return index === -1 ? [] : entries.slice(index + 1)
 }
 
+// The edge a module in a list grows from: the list's own edge, or for the
+// first and last of several modules, the edge given for them. A centered list
+// gives its outer modules the edges that face away from the middle of the bar.
+function slotEdge(count, index, fixedEdge, firstEdge, lastEdge) {
+  if (count < 2) return fixedEdge
+  if (firstEdge && index === 0) return firstEdge
+  if (lastEdge && index === count - 1) return lastEdge
+  return fixedEdge
+}
+
 // A shell.json write that only changes inline widget settings (the battery
 // percentage toggle, a clock format change) must not rebuild the bar.
 // Compare two normalized layouts: when the structure is unchanged (same
@@ -270,6 +280,7 @@ if (typeof module !== "undefined") {
     entriesBefore: entriesBefore,
     entriesAfter: entriesAfter,
     navigationRegions: navigationRegions,
+    slotEdge: slotEdge,
     inlineSettingsDelta: inlineSettingsDelta,
     expandPath: expandPath,
     customModuleSafeName: customModuleSafeName,

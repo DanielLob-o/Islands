@@ -41,6 +41,15 @@ test('navigationRegions treats the center island as one section', () => {
   assert.deepEqual(BarModel.navigationRegions('left'), ['left']);
 });
 
+test('slotEdge gives the outer modules of a centered list their own edges', () => {
+  assert.equal(BarModel.slotEdge(1, 0, 'center', 'end', 'start'), 'center');
+  assert.equal(BarModel.slotEdge(3, 0, 'center', 'end', 'start'), 'end');
+  assert.equal(BarModel.slotEdge(3, 1, 'center', 'end', 'start'), 'center');
+  assert.equal(BarModel.slotEdge(3, 2, 'center', 'end', 'start'), 'start');
+  assert.equal(BarModel.slotEdge(3, 0, 'start', '', ''), 'start');
+  assert.equal(BarModel.slotEdge(2, 1, 'end', '', ''), 'end');
+});
+
 function layout(overrides = {}) {
   return { left: [], centerBegin: [], center: [], centerEnd: [], right: [], tray: [], ...overrides };
 }
