@@ -4,6 +4,10 @@ All notable changes to Islands. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Fixed
+
+- Unreadable popup panels of third-party plugins on light themes. `bar.foreground` now gives plugins the theme's popup text color, as built-in panels already get. `bar.barForeground` is still the text color for the island.
+
 ## [1.1.2] - 2026-12-27
 
 ### Fixed

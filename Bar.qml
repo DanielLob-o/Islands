@@ -187,7 +187,8 @@ Item {
 
   function bindPluginBarApi(api) {
     if (!api) return
-    api.foreground = Qt.binding(function() { return root.foreground })
+    // As in panelFacade: popup content reads foreground, bar marks read barForeground.
+    api.foreground = Qt.binding(function() { return Commons.Color.popups.text })
     api.barForeground = Qt.binding(function() { return root.barForeground })
     api.background = Qt.binding(function() { return root.background })
     api.urgent = Qt.binding(function() { return root.urgent })

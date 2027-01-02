@@ -27,6 +27,17 @@ test('colorHex writes a color as #rrggbb and clamps each channel', () => {
   assert.equal(colorHex({ r: 2, g: -1, b: 1 }), '#ff00ff');
 });
 
+test('plugins get the popup text color as foreground and the island color as barForeground', () => {
+  const Qt = { binding: fn => fn() };
+  const Commons = { Color: { popups: { text: '#212121' } } };
+  const root = { foreground: '#e6e6e6', barForeground: '#e6e6e6', syncPluginBarApiObjects: () => {} };
+  const bind = new Function('Qt', 'Commons', 'root', `return (${functionSource('Bar.qml', 'bindPluginBarApi')});`)(Qt, Commons, root);
+  const api = {};
+  bind(api);
+  assert.equal(api.foreground, '#212121');
+  assert.equal(api.barForeground, '#e6e6e6');
+});
+
 test('the README documents every islands setting that Bar.qml reads', () => {
   const bar = read('Bar.qml');
   const readme = read('README.md');
